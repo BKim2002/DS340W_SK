@@ -1,0 +1,57 @@
+{
+  "close_reproduction": true,
+  "close_reproduction_margin_pp": 1.0,
+  "difference_percentage_points": 0.22935779816513957,
+  "initial_attempt": "The first model failed to load before prediction. The native checkpoint weights are identical. Stage the saved adapter configuration beside them in a temporary directory.",
+  "lock_commit": "8c3b16cf8387f48c7126a430b3141622faa50bf9",
+  "lock_sha256": "b381855626bb17c9467ec8fa4960a812579bddcc401be23742cdf293e0eda817",
+  "negative_rows": 227,
+  "paper_reference_percent": 94.04,
+  "partition": "Validation (Unseen)",
+  "positive_rows": 209,
+  "results": [
+    {
+      "accuracy_percent": 93.34862385321101,
+      "artifact_directory_sha256": "345ab5ac8319056bde8648e1c0c2286fdf9815ee459d5186b60c1d584816e240",
+      "checkpoint_step": 11600,
+      "config": "baseline/baseline-r8-lr1e-4-eb16",
+      "config_sha256": "e757994a75e6c97aaf077bb03b0757d38f8db7f57ad2ed9a047d03e38a0b099c",
+      "correct_count": 407,
+      "eval_loss": 0.08437425168145687,
+      "evaluation_seconds_including_load": 14.873239201999993,
+      "peak_allocated_gib": 1.1613802909851074,
+      "peak_reserved_gib": 1.322265625,
+      "rank": 8,
+      "role": "baseline",
+      "rows": 436,
+      "seed": 42,
+      "wilson_95_percent": [
+        90.61077374195854,
+        95.32928316252158
+      ]
+    },
+    {
+      "accuracy_percent": 93.57798165137615,
+      "artifact_directory_sha256": "67b1ce61db43c29772ddc7fa29a232bf0f237793a3c746ea7beadd2454b43235",
+      "checkpoint_step": 11700,
+      "config": "rank/rank-r16",
+      "config_sha256": "13c0a5ca9c5b509911307478b0a3559dcc5bcb813334f0ac609089e619f355ae",
+      "correct_count": 408,
+      "eval_loss": 0.0830661016046454,
+      "evaluation_seconds_including_load": 30.106319925999998,
+      "peak_allocated_gib": 2.093040943145752,
+      "peak_reserved_gib": 2.31640625,
+      "rank": 16,
+      "role": "selected_rank",
+      "rows": 436,
+      "seed": 42,
+      "wilson_95_percent": [
+        90.87499714722068,
+        95.51976905305034
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "source_content_sha256": "a75865a6579f9cae92812b881977238f80e57cde1a1c124100b1fdcd6d2ca8bc",
+  "status": "verified"
+}

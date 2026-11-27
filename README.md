@@ -4,6 +4,21 @@ This DS 340W project fine-tunes `google/t5-base-lm-adapt` for SST-2 sentiment cl
 
 For the evaluation, follow the Windows instructions below. They load the models already trained on the research desktop and run new predictions on the full 436-example course Test set. You can run this path on a CPU with Python; it needs no GPU, CUDA, WSL, or Git.
 
+## Final results
+
+| Original LoRA | Seed 42 course Test | Mean across three seeds (sample SD) | Locked Validation (Unseen) |
+| --- | ---: | ---: | ---: |
+| Rank 8 | 412/436 (94.50%) | 94.88% (0.35 pp) | 407/436 (93.35%) |
+| Rank 16 | 417/436 (95.64%) | 95.41% (0.23 pp) | 408/436 (93.58%) |
+
+The rank and checkpoint decisions used course Test. The four confirmation runs added seeds 17 and 23, and the final evaluation scored the two original seed-42 checkpoints. Modified scaling improved rank 8 by 0.92 percentage points on course Test and decreased accuracy at ranks 2, 4, and 16 in the single-seed comparison.
+
+- [Complete run summary](data/results/final-evaluation/project-summary.json) includes all 12 training runs, the three-seed statistics, and paired Test intervals.
+- [Scaling comparison](data/results/scaling-comparison/comparison.csv) includes accuracy, runtime, GPU memory, checkpoint steps, and parameter counts.
+- [Held-out summary](data/results/final-evaluation/summary.json) records aggregate scores, intervals, and the documented checkpoint-loading recovery. The [original lock](data/manifests/FINAL_EVAL_LOCK.json) and [recovery lock](data/manifests/FINAL_EVAL_RECOVERY_LOCK.json) identify the same checkpoints and split.
+
+From the repository root, `python scripts/summarize_final_results.py` regenerates the aggregate project summary from the committed result records. The original training and held-out evaluation require the pinned WSL/CUDA environment. The Windows CPU demo below uses the public course Test data and the eight seed-42 adapters.
+
 ## What is in this repository?
 
 | Location | Contents |
