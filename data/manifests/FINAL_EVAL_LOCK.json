@@ -1,0 +1,48 @@
+{
+  "candidates": [
+    {
+      "artifact_directory_sha256": "345ab5ac8319056bde8648e1c0c2286fdf9815ee459d5186b60c1d584816e240",
+      "checkpoint_step": 11600,
+      "config": "baseline/baseline-r8-lr1e-4-eb16",
+      "config_sha256": "e757994a75e6c97aaf077bb03b0757d38f8db7f57ad2ed9a047d03e38a0b099c",
+      "rank": 8,
+      "role": "baseline",
+      "seed": 42
+    },
+    {
+      "artifact_directory_sha256": "67b1ce61db43c29772ddc7fa29a232bf0f237793a3c746ea7beadd2454b43235",
+      "checkpoint_step": 11700,
+      "config": "rank/rank-r16",
+      "config_sha256": "13c0a5ca9c5b509911307478b0a3559dcc5bcb813334f0ac609089e619f355ae",
+      "rank": 16,
+      "role": "selected_rank",
+      "seed": 42
+    }
+  ],
+  "confirmation_correct": {
+    "16/17": 416,
+    "16/23": 415,
+    "8/17": 415,
+    "8/23": 414
+  },
+  "created_at_utc": "2026-11-27T22:02:13.900214+00:00",
+  "evaluation_command": "python scripts/final_evaluation.py evaluate",
+  "git_commit": "278520e8a4df5fb8ccc885713b6dbc3532b943a4",
+  "locked": true,
+  "patch_series_sha256": "e199da8b5921eac615610908033a1df13d307cbd4e34dcc70d30e98e64981e01",
+  "private_unseen_indices_sha256": "742b8d39222a0a840443cb9ccc864d26b6854ca6a606efa58909a4a268a30763",
+  "resolved_config_sha256": [
+    "e757994a75e6c97aaf077bb03b0757d38f8db7f57ad2ed9a047d03e38a0b099c",
+    "13c0a5ca9c5b509911307478b0a3559dcc5bcb813334f0ac609089e619f355ae"
+  ],
+  "schema_version": 1,
+  "source_lock_sha256": "4aae9bca3d409d7b075f6440bf4f7b3ce3023f8fbd24391ec1fa514148cb6b0d",
+  "split_manifest_sha256": "a2795841c4dc82f7de0634754ea8468fcbf1a0d59e2e6ccdaf91b36f07ae027d",
+  "sweep_correct": {
+    "16": 417,
+    "2": 413,
+    "4": 414,
+    "8": 412
+  },
+  "test_indices_sha256": "83d6bdad006418cd841167d938f835561dc13b9ccd464ad21ebe7dabeb0b2394"
+}
