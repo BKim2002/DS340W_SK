@@ -7,6 +7,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,8 @@ from collect_retained_result import _predict_test
 MANIFESTS = ROOT / 'data/manifests'
 LOCK = MANIFESTS / 'FINAL_EVAL_LOCK.json'
 TAG = 'final-eval-lock'
+RECOVERY_LOCK = MANIFESTS / 'FINAL_EVAL_RECOVERY_LOCK.json'
+RECOVERY_TAG = 'final-eval-recovery'
 PUBLIC_RESULT = ROOT / 'data/results/final-evaluation/summary.json'
 PRIVATE = Path.home() / '.local/share/ds340w-private'
 LEDGER = PRIVATE / 'final-evaluation-attempt.json'
@@ -106,14 +109,39 @@ def build_lock():
                      'evaluation_command': COMMAND})
 
 
+def build_recovery_lock():
+    require_clean()
+    original = read(LOCK)
+    if (not LEDGER.exists() or PUBLIC_RESULT.exists() or git('tag', '--list', RECOVERY_TAG)
+            or read(LEDGER).get('lock_commit') != git('rev-parse', f'{TAG}^{{commit}}')
+            or read(LEDGER).get('lock_sha256') != digest(LOCK)):
+        raise ValueError('Recovery requires the failed original session and no published score')
+    materials = evidence()
+    if any(original.get(key) != value for key, value in materials.items()):
+        raise ValueError('Recovery candidates and data must match the original lock')
+    configs = adapter_config_hashes(materials)
+    write_new(RECOVERY_LOCK, {**original, 'git_commit':git('rev-parse', 'HEAD'),
+              'created_at_utc':datetime.now(timezone.utc).isoformat(),
+              'first_lock_sha256':digest(LOCK), 'first_attempt_sha256':digest(LEDGER),
+              'adapter_config_sha256':configs,
+              'recovery_reason':'The first model failed to load before prediction. The native checkpoint weights are identical. Stage the saved adapter configuration beside them in a temporary directory.'})
+
+
+def adapter_config_hashes(materials):
+    return {Path(c['config']).name: digest(ROOT/'artifacts/runs'/Path(c['config']).name/'delta/config.json')
+            for c in materials['candidates']}
+
+
 def evaluate():
     require_clean()
-    if PUBLIC_RESULT.exists() or LEDGER.exists():
-        raise FileExistsError('A final session already started. Review its ledger before any mechanical recovery.')
+    if PUBLIC_RESULT.exists():
+        raise FileExistsError('A final result already exists')
+    recovery = RECOVERY_LOCK.exists()
+    lock_path, tag = (RECOVERY_LOCK, RECOVERY_TAG) if recovery else (LOCK, TAG)
     head = git('rev-parse', 'HEAD')
-    lock = read(LOCK)
-    if (git('rev-parse', f'{TAG}^{{commit}}') != head or git('rev-parse', 'HEAD^') != lock['git_commit']
-            or git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD') != LOCK.relative_to(ROOT).as_posix()
+    lock = read(lock_path)
+    if (git('rev-parse', f'{tag}^{{commit}}') != head or git('rev-parse', 'HEAD^') != lock['git_commit']
+            or git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD') != lock_path.relative_to(ROOT).as_posix()
             or lock.get('schema_version') != 1 or lock.get('locked') is not True
             or lock.get('evaluation_command') != COMMAND):
         raise ValueError('The clean HEAD must be the tagged lock commit')
@@ -122,6 +150,13 @@ def evaluate():
         raise ValueError('Experiment evidence has changed since lock-in')
     if lock['private_unseen_indices_sha256'] != commitment()['sha256']:
         raise ValueError('Private commitment does not match the lock')
+    if recovery:
+        if (lock['first_lock_sha256'] != digest(LOCK) or not LEDGER.exists()
+                or lock['first_attempt_sha256'] != digest(LEDGER)
+                or lock['adapter_config_sha256'] != adapter_config_hashes(materials)):
+            raise ValueError('The original lock, failed attempt or adapter metadata has changed')
+    elif LEDGER.exists():
+        raise FileExistsError('A final session already started')
     cache = Path.home()/'.cache/ds340w'
     configs = [ResolvedConfig.from_json((ROOT/f"configs/resolved/{c['config']}.json").read_text())
                for c in lock['candidates']]
@@ -135,7 +170,11 @@ def evaluate():
         scratch = Path(directory)
         runtime = prepare_execution_tree(ROOT, scratch/'opendelta')
         sys.path.insert(0, str(runtime.root))
-        write_new(LEDGER, {'status':'started', 'lock_commit':head, 'lock_sha256':digest(LOCK)})
+        if recovery:
+            old_ledger = LEDGER.with_name('final-evaluation-first-attempt.json')
+            os.link(LEDGER, old_ledger)
+            LEDGER.unlink()
+        write_new(LEDGER, {'status':'started', 'lock_commit':head, 'lock_sha256':digest(lock_path)})
         private_path = PRIVATE / PRIVATE_INDICES_FILENAME
         if private_path.stat().st_mode & 0o777 != 0o600 or digest(private_path) != commitment()['sha256']:
             raise ValueError('Private index permissions or commitment failed')
@@ -156,10 +195,14 @@ def evaluate():
             if key not in by_checkpoint:
                 name = config.experiment_id
                 artifact = Path(read(MANIFESTS/f'retained-{name}.json')['artifact_path'])
+                stage = scratch / name
+                (stage / 'delta').mkdir(parents=True)
+                shutil.copyfile(ROOT/'artifacts/runs'/name/'delta/config.json', stage/'delta/config.json')
+                shutil.copyfile(artifact/'native-checkpoint/pytorch_model.bin', stage/'delta/pytorch_model.bin')
                 torch.cuda.empty_cache()
                 torch.cuda.reset_peak_memory_stats()
                 started = time.perf_counter()
-                ids, labels, predictions, loss = _predict_test(output_dir=artifact, config=config, test_path=heldout)
+                ids, labels, predictions, loss = _predict_test(output_dir=stage, config=config, test_path=heldout)
                 torch.cuda.synchronize()
                 if aligned is not None and (ids, labels) != aligned:
                     raise ValueError('Final predictions do not align')
@@ -175,7 +218,8 @@ def evaluate():
         if evidence() != materials or digest(private_path) != lock['private_unseen_indices_sha256']:
             raise ValueError('Post-evaluation integrity check failed')
         report = {'schema_version':1, 'status':'verified', 'partition':'Validation (Unseen)',
-                  'lock_commit':head, 'lock_sha256':digest(LOCK), 'source_content_sha256':digest(heldout),
+                  'lock_commit':head, 'lock_sha256':digest(lock_path), 'source_content_sha256':digest(heldout),
+                  'initial_attempt':lock.get('recovery_reason'),
                   'positive_rows':sum(r['label'] for r in rows), 'negative_rows':sum(r['label']==0 for r in rows),
                   'results':scores, 'difference_percentage_points':scores[1]['accuracy_percent']-scores[0]['accuracy_percent'],
                   'paper_reference_percent':94.04, 'close_reproduction_margin_pp':1.0,
@@ -187,10 +231,10 @@ def evaluate():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('lock', 'evaluate'))
+    parser.add_argument('action', choices=('lock', 'lock-recovery', 'evaluate'))
     action = parser.parse_args().action
     os.environ.update({'HF_DATASETS_OFFLINE':'1', 'HF_HUB_OFFLINE':'1', 'TRANSFORMERS_OFFLINE':'1',
                        'CUBLAS_WORKSPACE_CONFIG':':4096:8'})
     for key in ('DS340W_PRIVATE_ROOT', 'DS340W_SST2_FINAL_FILE'):
         os.environ.pop(key, None)
-    (build_lock if action == 'lock' else evaluate)()
+    {'lock':build_lock, 'lock-recovery':build_recovery_lock, 'evaluate':evaluate}[action]()
