@@ -1,0 +1,55 @@
+{
+  "adapter_config_sha256": {
+    "baseline-r8-lr1e-4-eb16": "0b93ec42604c10d8673ac8f9b5428ed5356914cd5dfc3e0fc1a71cc79196c4e8",
+    "rank-r16": "1c97c992e242b26dfa88c3d8d1ee0bcf26f830214fc7241b1c27163e7e9b225b"
+  },
+  "candidates": [
+    {
+      "artifact_directory_sha256": "345ab5ac8319056bde8648e1c0c2286fdf9815ee459d5186b60c1d584816e240",
+      "checkpoint_step": 11600,
+      "config": "baseline/baseline-r8-lr1e-4-eb16",
+      "config_sha256": "e757994a75e6c97aaf077bb03b0757d38f8db7f57ad2ed9a047d03e38a0b099c",
+      "rank": 8,
+      "role": "baseline",
+      "seed": 42
+    },
+    {
+      "artifact_directory_sha256": "67b1ce61db43c29772ddc7fa29a232bf0f237793a3c746ea7beadd2454b43235",
+      "checkpoint_step": 11700,
+      "config": "rank/rank-r16",
+      "config_sha256": "13c0a5ca9c5b509911307478b0a3559dcc5bcb813334f0ac609089e619f355ae",
+      "rank": 16,
+      "role": "selected_rank",
+      "seed": 42
+    }
+  ],
+  "confirmation_correct": {
+    "16/17": 416,
+    "16/23": 415,
+    "8/17": 415,
+    "8/23": 414
+  },
+  "created_at_utc": "2026-11-27T22:04:45.190386+00:00",
+  "evaluation_command": "python scripts/final_evaluation.py evaluate",
+  "first_attempt_sha256": "25574e01a632cda0916a84f862e4d5d0d5804b2a794bbf32e6b372eaf03829bc",
+  "first_lock_sha256": "601a83be2da72539603980bf2115b96fc762399766b5b41d4bf686285c79ab8b",
+  "git_commit": "0b3b73883e616636b680c610c40cad839d5e094c",
+  "locked": true,
+  "patch_series_sha256": "e199da8b5921eac615610908033a1df13d307cbd4e34dcc70d30e98e64981e01",
+  "private_unseen_indices_sha256": "742b8d39222a0a840443cb9ccc864d26b6854ca6a606efa58909a4a268a30763",
+  "recovery_reason": "The first model failed to load before prediction. The native checkpoint weights are identical. Stage the saved adapter configuration beside them in a temporary directory.",
+  "resolved_config_sha256": [
+    "e757994a75e6c97aaf077bb03b0757d38f8db7f57ad2ed9a047d03e38a0b099c",
+    "13c0a5ca9c5b509911307478b0a3559dcc5bcb813334f0ac609089e619f355ae"
+  ],
+  "schema_version": 1,
+  "source_lock_sha256": "4aae9bca3d409d7b075f6440bf4f7b3ce3023f8fbd24391ec1fa514148cb6b0d",
+  "split_manifest_sha256": "a2795841c4dc82f7de0634754ea8468fcbf1a0d59e2e6ccdaf91b36f07ae027d",
+  "sweep_correct": {
+    "16": 417,
+    "2": 413,
+    "4": 414,
+    "8": 412
+  },
+  "test_indices_sha256": "83d6bdad006418cd841167d938f835561dc13b9ccd464ad21ebe7dabeb0b2394"
+}
